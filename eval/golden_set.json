@@ -1,0 +1,28 @@
+{
+  "version": "0.1",
+  "notes": "Placeholder golden set for kira-rag-server eval. Replace questions and expected_documents with real Q&A from your intranet corpus before tuning retrieval or prompts.",
+  "entries": [
+    {
+      "id": "gs-001",
+      "question": "PLACEHOLDER: What is the expense reimbursement deadline?",
+      "expected_documents": ["policy-expenses.pdf"],
+      "expected_answer_keywords": ["30 days"],
+      "citation_required": true
+    },
+    {
+      "id": "gs-002",
+      "question": "PLACEHOLDER: Which form do I use to request facility repairs?",
+      "expected_documents": ["facilities-guide.md"],
+      "expected_answer_keywords": ["STD 215"],
+      "citation_required": true,
+      "form_routing_expected": "STD 215"
+    },
+    {
+      "id": "gs-003",
+      "question": "PLACEHOLDER: What is the refund policy for annual subscriptions?",
+      "expected_documents": ["policy-refunds.pdf"],
+      "expected_answer_keywords": ["pro-rated"],
+      "citation_required": true
+    }
+  ]
+}

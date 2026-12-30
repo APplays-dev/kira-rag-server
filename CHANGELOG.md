@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-29
+
+Initial public scaffold — a minimal, working intranet RAG server.
+
+### Added
+
+- **Backend (FastAPI, Python 3.11+)**
+  - `backend/config.py` — `.env`-driven settings; defaults point at a
+    llama-swap instance (`qwen4-35b-a3b` / `embed-bge-m3` / `rerank-bge-m3`
+    at `http://127.0.0.1:11434/v1`); automatic LOCAL/CLOUD privacy detection.
+  - `backend/rag.py` — structure-aware parsing (PDF pages / MD headings /
+    TXT), 1,200-char chunks with 200-char overlap, hybrid retrieval
+    (BM25 + dense embeddings + Reciprocal Rank Fusion + cross-encoder
+    rerank), strict citation & refusal contract (temperature clamped
+    0.0–0.2), graceful degradation to BM25-only when model endpoints are
+    down, numpy index snapshot in `data/index/`.
+  - `backend/routing.py` — `data/forms_routing.json` sidecar with normalized
+    exact lookup and verbatim context injection.
+  - `backend/main.py` — `/health`, `/api/docs`, `/api/chat`, `/api/config`,
+    `/api/forms`, `/api/documents` (POST/GET/DELETE), `/ws/voice` stub,
+    watched `docs/drop/` ingestion folder, static frontend mount.
+- **Frontend (vanilla HTML/JS/CSS, no build step)**
+  - Two-pane UI: chat + static portrait with audio-reactive speaking ring;
+    Citations & Form Routing drawer; Indexed Documents panel.
+  - Clickable inline `[n]` citations expanding verbatim source text.
+  - LOCAL ONLY / CLOUD API privacy badge.
+  - Hold-Spacebar / mic push-to-talk wired to the `/ws/voice` stub protocol.
+  - Silent-by-default (text first; voice is opt-in).
+- **Data**
+  - `data/forms_routing.json` with a clearly labeled public-sample STD 215
+    template entry.
+- **Eval**
+  - `eval/golden_set.json` (3 placeholder entries) and `eval/run_eval.py`
+    scoring retrieval precision + citation accuracy.
+- **Docs**
+  - `README.md`, plus `docs/`: ARCHITECTURE, API, CONFIGURATION, DEPLOYMENT,
+    EVALUATION, ROADMAP, and dead-simple user guides for field clients and
+    the kiosk admin (main client).
+- **Project**
+  - MIT `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`,
+    `CODE_OF_CONDUCT.md`, issue/PR templates, `.env.example`,
+    `requirements.txt`, `.gitignore`.
+
+### Known limitations (v0.1)
+
+- In-process numpy vector store (no ChromaDB/Qdrant yet).
+- No authentication — LAN-only deployment assumed.
+- Whisper STT / Piper TTS are stubbed behind a final WebSocket protocol.
+- Drop-folder ingestion polls every 15 s (no filesystem events yet).

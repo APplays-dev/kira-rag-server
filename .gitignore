@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets & local config
+.env
+clinerules
+
+# Generated runtime data (keep the sidecar + golden set in git)
+data/index/
+docs/drop/*
+!docs/drop/.gitkeep
+eval/last_results.json
+
+# OS
+.DS_Store

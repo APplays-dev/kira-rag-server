@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Public Kira — Intranet Assistant</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">K</span>
+      <div>
+        <h1>Public Kira</h1>
+        <p>Intranet RAG Assistant</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="voice-toggle" class="toggle" aria-pressed="false"
+              title="Toggle voice & speaking ring (Whisper/Piper land in Step 2)">Voice: Off</button>
+      <span id="privacy-badge" class="badge local" role="status">LOCAL ONLY</span>
+    </div>
+  </header>
+
+  <main class="panes">
+    <!-- Left pane: portrait + ring, chat, composer -->
+    <section class="pane left" aria-label="Chat">
+      <div class="avatar-panel">
+        <div class="ring-wrap">
+          <canvas id="ring" width="230" height="230" aria-hidden="true"></canvas>
+          <!-- Static professional portrait placeholder (SVG).
+               Swap for a PNG portrait in Step 2 — stays 100% client-side. -->
+          <svg id="portrait" viewBox="0 0 200 200" role="img" aria-label="Kira portrait">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#1e3a5f"/>
+                <stop offset="1" stop-color="#0d1b2a"/>
+              </linearGradient>
+              <linearGradient id="figure" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#8fb8de"/>
+                <stop offset="1" stop-color="#5a7fa6"/>
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="98" fill="url(#bg)"/>
+            <circle cx="100" cy="76" r="34" fill="url(#figure)"/>
+            <path d="M 30 178 Q 100 108 170 178 L 170 200 L 30 200 Z" fill="url(#figure)"/>
+            <path d="M 62 60 Q 100 30 138 60 Q 138 44 100 40 Q 62 44 62 60 Z" fill="#2c4a6e"/>
+          </svg>
+        </div>
+        <p class="status" id="voice-status">Text mode — voice arrives in Step 2</p>
+      </div>
+
+      <div id="chat" class="chat" aria-live="polite" aria-label="Conversation"></div>
+
+      <form id="chat-form" class="composer">
+        <textarea id="input" rows="2"
+                  placeholder="Ask about policies, procedures or forms…  (hold Spacebar to talk)"
+                  aria-label="Message"></textarea>
+        <div class="composer-buttons">
+          <button type="button" id="mic" class="mic" title="Hold to talk (or hold Spacebar)"
+                  aria-label="Push to talk">🎙</button>
+          <button type="submit" id="send">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right pane: citations & form routing drawer + documents -->
+    <aside class="pane right" aria-label="Sources and forms">
+      <section class="drawer">
+        <h2>Citations <span class="hint">verbatim sources</span></h2>
+        <ol id="citations" class="citations">
+          <li class="empty">No citations yet. Ask a question to see sources.</li>
+        </ol>
+      </section>
+
+      <section class="drawer">
+        <h2>Form Routing</h2>
+        <input id="form-search" type="search" placeholder="Look up a form, e.g. STD 215"
+               aria-label="Form lookup">
+        <ul id="form-results" class="forms">
+          <li class="empty">Type a form name or number.</li>
+        </ul>
+      </section>
+
+      <section class="drawer">
+        <h2>Indexed Documents
+          <label class="upload" title="Upload PDF / MD / TXT">Upload
+            <input id="file" type="file" accept=".pdf,.md,.txt" hidden>
+          </label>
+        </h2>
+        <ul id="documents" class="documents">
+          <li class="empty">Nothing indexed yet. Upload a PDF/MD/TXT or drop files in docs/drop/.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    Public Kira may make mistakes — verify critical information with the owning department.
+    Human-in-the-loop required. <span class="ver">v0.1</span>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "version": "0.1",
+  "updated": "2026-12-29",
+  "notes": "Structured forms-routing sidecar. Exact-match lookup on form_id / name / keywords. This is a PUBLIC SAMPLE TEMPLATE — replace with your organization's real form data.",
+  "forms": [
+    {
+      "form_id": "STD 215",
+      "name": "Standard Service Request (Public Sample Template)",
+      "department": "Facilities & Operations",
+      "summary": "PUBLIC SAMPLE ENTRY for testing form routing. Request general facility services (repairs, access, equipment). Replace with your real STD 215 form data.",
+      "routing": [
+        "Employee submits STD 215 via intranet portal or paper copy to dept. coordinator.",
+        "Department coordinator reviews completeness within 1 business day.",
+        "Routed to Facilities & Operations queue (auto-assigned ticket).",
+        "Facilities supervisor approves and schedules vendor or in-house staff.",
+        "Work completed; requester signs off; coordinator closes the ticket."
+      ],
+      "approval_steps": [
+        "1. Department coordinator (completeness check)",
+        "2. Facilities supervisor (approval + scheduling)",
+        "3. Requester sign-off (completion)"
+      ],
+      "contacts": [
+        {
+          "role": "Forms Coordinator",
+          "name": "Sample Person A",
+          "email": "forms-coordinator@example.invalid"
+        },
+        {
+          "role": "Facilities Supervisor",
+          "name": "Sample Person B",
+          "email": "facilities@example.invalid"
+        }
+      ],
+      "keywords": ["std 215", "std-215", "service request", "facilities request", "sample form"],
+      "notes": "PUBLIC SAMPLE — clearly labeled for v0.1 testing. Do not use in production until replaced with real routing data."
+    }
+  ]
+}
