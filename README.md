@@ -5,7 +5,7 @@
 ![Status v0.1](https://img.shields.io/badge/status-v0.1%20early--access-orange)
 ![LOCAL ONLY](https://img.shields.io/badge/privacy-local--only%20by%20default-green)
 
-A standalone, open-core (MIT/Apache 2.0), **server-hosted RAG web application**
+A standalone, MIT-licensed, **server-hosted RAG web application**
 accessed solely via a browser link on your intranet. No client installs — the
 browser handles mic, speaker, and UI only.
 

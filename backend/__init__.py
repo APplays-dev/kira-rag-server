@@ -1,3 +1,3 @@
-"""Public Kira — intranet RAG server (open-core, v0.1)."""
+"""Public Kira — intranet RAG server (MIT-licensed)."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

@@ -25,7 +25,7 @@ All error responses use FastAPI's shape: `{"detail": "<message>"}`.
 ```json
 {
   "status": "ok",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "privacy_mode": "local",
   "models": {
     "llm": "qwen4-35b-a3b",
@@ -85,7 +85,8 @@ Response `200`:
   order (`[n]` markers in `answer` map to this array, 1-based).
 - `form_routes` — verbatim sidecar matches (empty array when the query
   matched no form).
-- `400` empty message · `502` retrieval or LLM endpoint failure.
+- `400` empty message · `502` retrieval or LLM endpoint failure (generic
+  detail — internals go to the server log).
 - When the index is empty / nothing retrieved and no form matched, the server
   short-circuits to the refusal string without calling the LLM:
   `"I don't have enough information in the indexed documents to answer that."`
@@ -109,7 +110,9 @@ The file is stored in `docs/drop/` and indexed immediately.
 { "indexed": "policy-test.md", "chunks": 2 }
 ```
 
-- `415` unsupported file type · `422` extraction/indexing failure.
+- `413` file exceeds `KIRA_MAX_UPLOAD_MB` (default 100 MB) · `415`
+  unsupported file type · `422` extraction/indexing failure (a rejected file
+  is removed from `docs/drop/`).
 - Re-uploading the same filename replaces the previous version.
 
 ## GET /api/documents

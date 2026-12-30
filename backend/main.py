@@ -16,7 +16,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSock
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import rag, routing
+from . import __version__, rag, routing
 from .config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -54,8 +54,12 @@ async def _drop_folder_watcher() -> None:
 async def lifespan(app: FastAPI):
     settings.docs_drop_dir.mkdir(parents=True, exist_ok=True)
     rag.index.load()
+    # Only treat drop-folder files as "seen" when the loaded index already
+    # covers them — anything else is picked up by the watcher. This makes
+    # first-run drops and post-index-loss recovery work as documented.
+    indexed_docs = {c.document for c in rag.index.chunks}
     for f in sorted(settings.docs_drop_dir.glob("*")):
-        if f.suffix.lower() in ALLOWED_SUFFIXES:
+        if f.suffix.lower() in ALLOWED_SUFFIXES and f.name in indexed_docs:
             _DROP_SEEN.add(f.name)
     task = asyncio.create_task(_drop_folder_watcher())
     log.info("Public Kira v0.1 ready — privacy mode: %s", settings.privacy_mode)
@@ -65,7 +69,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Public Kira — Intranet RAG Server",
-    version="0.1.0",
+    version=__version__,
     docs_url="/api/docs",
     redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
@@ -81,7 +85,7 @@ app = FastAPI(
 def health() -> dict:
     return {
         "status": "ok",
-        "version": "0.1.0",
+        "version": __version__,
         "privacy_mode": settings.privacy_mode,
         "models": {
             "llm": settings.llm_model,
@@ -119,15 +123,15 @@ async def chat(req: ChatRequest) -> dict:
 
     try:
         contexts = await rag.index.retrieve(message)
-    except Exception as exc:
+    except Exception:
         log.exception("retrieval failed")
-        raise HTTPException(status_code=502, detail=f"retrieval failed: {exc}")
+        raise HTTPException(status_code=502, detail="retrieval failed — see server log for details")
 
     try:
         answer = await rag.generate_answer(message, contexts, form_context)
-    except Exception as exc:
+    except Exception:
         log.exception("llm call failed")
-        raise HTTPException(status_code=502, detail=f"LLM endpoint unreachable: {exc}")
+        raise HTTPException(status_code=502, detail="LLM endpoint unreachable — see server log for details")
 
     return {"answer": answer, "citations": contexts, "form_routes": form_matches}
 
@@ -158,12 +162,32 @@ async def upload_document(file: UploadFile = File(...)) -> dict:
         )
     settings.docs_drop_dir.mkdir(parents=True, exist_ok=True)
     dest = settings.docs_drop_dir / filename
-    dest.write_bytes(await file.read())
+    # Stream with a hard cap instead of buffering the whole body in memory.
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    size = 0
+    try:
+        with dest.open("wb") as out:
+            while True:
+                chunk = await file.read(1 << 20)  # 1 MiB at a time
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"file exceeds the {settings.max_upload_mb} MB upload limit (KIRA_MAX_UPLOAD_MB)",
+                    )
+                out.write(chunk)
+    except HTTPException:
+        dest.unlink(missing_ok=True)
+        raise
     _DROP_SEEN.add(dest.name)
     try:
         n = await rag.index_path(dest)
     except Exception as exc:
         log.exception("indexing failed")
+        dest.unlink(missing_ok=True)  # no orphaned, never-retried files
+        _DROP_SEEN.discard(dest.name)
         raise HTTPException(status_code=422, detail=f"could not index {dest.name}: {exc}")
     return {"indexed": dest.name, "chunks": n}
 
@@ -177,8 +201,9 @@ def list_documents() -> dict:
 
 
 @app.delete("/api/documents/{name}")
-def delete_document(name: str) -> dict:
-    if not rag.index.remove_document(name):
+async def delete_document(name: str) -> dict:
+    name = Path(name).name  # defense in depth: never accept path separators
+    if not await rag.index.remove_document(name):
         raise HTTPException(status_code=404, detail=f"no indexed document named '{name}'")
     _DROP_SEEN.discard(name)
     drop_file = settings.docs_drop_dir / name

@@ -4,6 +4,46 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-30
+
+Post-release audit fixes (first tag after the v0.1.0 public launch).
+
+### Fixed
+
+- **Drop-folder first run**: files present in `docs/drop/` at startup are now
+  indexed when the loaded index doesn't already cover them. Previously they
+  were silently marked "seen" and never indexed — breaking both the
+  drop-then-start flow for new users and the documented post-index-loss
+  recovery in DEPLOYMENT.md.
+- **Privacy badge accuracy**: RFC1918 detection now parses IPs properly
+  (`ipaddress`): only `172.16–31.*` counts as private (was: any `172.*`),
+  and DNS hostnames are never treated as local — the badge errs toward
+  `CLOUD API — EXCERPTS SENT`.
+- **Concurrent-indexing race**: `HybridIndex` mutations are serialized with an
+  `asyncio.Lock`; overlapping uploads could previously leave embeddings rows
+  misaligned with chunks (silent wrong-document dense results).
+- **Upload handling**: request bodies stream in 1 MiB chunks with a
+  `KIRA_MAX_UPLOAD_MB` cap (default 100 MB, `413` on overflow) instead of
+  buffering whole files in memory; a failed index no longer leaves an
+  orphaned, never-retried file behind in `docs/drop/`.
+
+### Changed
+
+- `DELETE /api/documents/{name}` sanitizes the name (`Path.name`) as defense
+  in depth and is now async; `502` error details are generic (internals go to
+  the server log only).
+- Version is single-sourced from `backend/__init__.py::__version__` (was
+  duplicated in three places).
+- Licensing wording corrected to MIT-only (README/CONTRIBUTING said "open-core
+  MIT/Apache 2.0" while shipping an MIT LICENSE).
+- Added `requirements.lock.txt` (verified dependency snapshot) for
+  reproducible installs; `requirements.txt` remains the loose declaration.
+- Docs: CONFIGURATION.md privacy-mode section and forms-sidecar reload note
+  corrected; API.md documents `413` and the generic `502` shape; ROADMAP
+  Step 2 gains the `/ws/voice` Origin-check (CSWSH) task.
+- Added an SVG favicon (silences the `/favicon.ico` 404 noise in browser
+  consoles).
+
 ## [0.1.0] - 2026-12-29
 
 Initial public scaffold — a minimal, working intranet RAG server.

@@ -1,6 +1,6 @@
 # Contributing to Public Kira
 
-Thanks for your interest! Public Kira is an open-core, self-hosted intranet
+Thanks for your interest! Public Kira is an MIT-licensed, self-hosted intranet
 RAG assistant, and contributions of all sizes are welcome.
 
 ## Ways to contribute
@@ -17,7 +17,7 @@ RAG assistant, and contributions of all sizes are welcome.
 git clone https://github.com/<your-username>/kira-rag-server.git
 cd kira-rag-server
 python3.12 -m venv .venv            # Python 3.11+ required
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt   # or -r requirements.lock.txt for the exact verified set
 cp .env.example .env
 .venv/bin/python -m uvicorn backend.main:app --host 0.0.0.0 --port 8095
 ```
@@ -68,7 +68,7 @@ node --check frontend/app.js
 
 ## Project rules
 
-- Open-core scope: this repo is the public server + browser UI only.
+- Scope: this repo is the public server + browser UI only.
 - Stay self-contained — no coupling with unrelated projects.
 - Public baseline documents only by default; user documents remain local.
 - No client-side installs — the browser handles mic, speaker, and UI only.

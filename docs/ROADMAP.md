@@ -26,6 +26,9 @@ server branches are stubbed.
   keeping the WS handler thin.
 - Portrait: swap the placeholder SVG for the approved static PNG (still
   100% client-side).
+- **Security**: add an Origin allowlist check on `/ws/voice` (CSWSH) before
+  real audio/transcripts flow — the v0.1 stub carries no secrets, but Step 2
+  will.
 
 ## Step 3 — Hardening & scale (toward ~2,000 users / 20–50 concurrent)
 

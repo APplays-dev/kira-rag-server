@@ -100,7 +100,7 @@ async def main(top_k: int) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=" kira-rag-server eval harness")
+    parser = argparse.ArgumentParser(description="kira-rag-server eval harness")
     parser.add_argument("--top-k", type=int, default=settings.top_k)
     args = parser.parse_args()
     raise SystemExit(asyncio.run(main(args.top_k)))

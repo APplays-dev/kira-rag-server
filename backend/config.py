@@ -11,6 +11,7 @@ Any OpenAI-compatible server works (llama-server, vLLM, SGLang, gateways).
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,18 +23,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-_LOCAL_HOSTS = {"127.0.0.1", "localhost", "0.0.0.0", "::1"}
+_LOCAL_HOSTNAMES = {"localhost"}
 
 
 def _is_local_url(url: str) -> bool:
-    """True for loopback / RFC1918 hosts — used for the privacy badge."""
+    """True for loopback / RFC1918 IP literals and 'localhost' — privacy badge.
+
+    DNS names are never treated as local: they cannot be verified as private
+    without a lookup, so the badge errs toward 'cloud'.
+    """
     host = (urlparse(url).hostname or "").lower()
-    return (
-        host in _LOCAL_HOSTS
-        or host.startswith("192.168.")
-        or host.startswith("10.")
-        or host.startswith("172.")
-    )
+    if not host:
+        return False
+    if host in _LOCAL_HOSTNAMES:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_unspecified
 
 
 def _env(name: str, default: str) -> str:
@@ -47,6 +55,7 @@ class Settings:
     # --- server ---------------------------------------------------------
     host: str = _env("KIRA_HOST", "0.0.0.0")
     port: int = int(_env("KIRA_PORT", "8095"))
+    max_upload_mb: int = int(_env("KIRA_MAX_UPLOAD_MB", "100"))
 
     # --- LLM (OpenAI-compatible chat completions) ------------------------
     llm_base_url: str = _env("KIRA_LLM_BASE_URL", "http://127.0.0.1:11434/v1")

@@ -10,6 +10,7 @@ working default — `.env` is optional for a same-machine llama-swap setup.
 |----------|---------|-------|
 | `KIRA_HOST` | `0.0.0.0` | Bind address. Keep `0.0.0.0` for LAN access. |
 | `KIRA_PORT` | `8095` | Port. Change if 8095 is taken. |
+| `KIRA_MAX_UPLOAD_MB` | `100` | Max upload size per document. Bodies are streamed in 1 MiB chunks; oversized uploads get `413`. |
 
 ## LLM (OpenAI-compatible chat completions)
 
@@ -55,9 +56,10 @@ working default — `.env` is optional for a same-machine llama-swap setup.
 
 `privacy_mode` is computed, not configured:
 
-- **`local`** — all three base URLs are loopback or RFC1918
-  (`127.0.0.1`, `localhost`, `192.168.*`, `10.*`, `172.*`) → green
-  **LOCAL ONLY** badge.
+- **`local`** — all three base URLs are loopback or RFC1918 IP literals
+  (`127.0.0.1`, `localhost`, `192.168.*`, `10.*`, `172.16–31.*`) → green
+  **LOCAL ONLY** badge. DNS hostnames are never treated as local (they can't
+  be verified as private without a lookup), so the badge errs toward `cloud`.
 - **`cloud`** — any URL points elsewhere → amber
   **CLOUD API — EXCERPTS SENT** badge.
 
@@ -77,7 +79,7 @@ excerpts will be sent there.)
 
 | Path | Purpose |
 |------|---------|
-| `data/forms_routing.json` | Forms routing sidecar (hot-reload not wired in v0.1 — restart after edits, or call `FormsRouter.reload()`). |
+| `data/forms_routing.json` | Forms routing sidecar (no hot-reload over HTTP in v0.1 — restart after edits; the in-process `router.reload()` exists but isn't wired to an endpoint). |
 | `data/index/` | Vector-store snapshot (`chunks.json`, `embeddings.npy`). Safe to delete to start fresh. |
 | `docs/drop/` | Watched ingestion folder (15 s poll). |
 | `frontend/` | Static files served at `/`. |

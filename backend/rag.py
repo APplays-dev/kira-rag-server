@@ -14,6 +14,7 @@ v0.1 keeps the vector store in-process (numpy) with an on-disk snapshot in
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -144,6 +145,9 @@ class HybridIndex:
         self.embeddings: np.ndarray | None = None  # (n, dim), row-aligned with chunks
         self._bm25 = None
         self._token_sets: list[set[str]] = []
+        # Serializes index mutations: interleaved add/remove could otherwise
+        # leave embeddings rows misaligned with chunks (silent wrong results).
+        self._lock = asyncio.Lock()
 
     # -- persistence -------------------------------------------------------
     def save(self) -> None:
@@ -180,7 +184,8 @@ class HybridIndex:
             return
         self._bm25 = BM25Okapi([list(ts) for ts in self._token_sets])
 
-    def remove_document(self, name: str) -> bool:
+    def _remove_document(self, name: str) -> bool:
+        """Unlocked core — callers must hold self._lock."""
         keep = [i for i, c in enumerate(self.chunks) if c.document != name]
         if len(keep) == len(self.chunks):
             return False
@@ -191,21 +196,30 @@ class HybridIndex:
         self.save()
         return True
 
+    async def remove_document(self, name: str) -> bool:
+        async with self._lock:
+            return self._remove_document(name)
+
     async def add_chunks(self, chunks: list[Chunk]) -> None:
-        """Index chunks, replacing any previous version of the same document."""
+        """Index chunks, replacing any previous version of the same document.
+
+        Serialized by self._lock so overlapping uploads / drop-folder events
+        can't interleave chunks and embeddings out of alignment.
+        """
         if not chunks:
             return
-        self.remove_document(chunks[0].document)
-        self.chunks.extend(chunks)
-        new_vecs = await self._embed([c.text for c in chunks])
-        if new_vecs is None:
-            # Embeddings endpoint down: keep BM25 usable, pad with zeros and
-            # mask the dense leg until a re-index succeeds.
-            new_vecs = np.zeros((len(chunks), settings.embeddings_dim), dtype="float32")
-            log.warning("Indexed %s with BM25 only (embeddings unavailable)", chunks[0].document)
-        self.embeddings = new_vecs if self.embeddings is None else np.vstack([self.embeddings, new_vecs])
-        self._rebuild_bm25()
-        self.save()
+        async with self._lock:
+            self._remove_document(chunks[0].document)
+            self.chunks.extend(chunks)
+            new_vecs = await self._embed([c.text for c in chunks])
+            if new_vecs is None:
+                # Embeddings endpoint down: keep BM25 usable, pad with zeros and
+                # mask the dense leg until a re-index succeeds.
+                new_vecs = np.zeros((len(chunks), settings.embeddings_dim), dtype="float32")
+                log.warning("Indexed %s with BM25 only (embeddings unavailable)", chunks[0].document)
+            self.embeddings = new_vecs if self.embeddings is None else np.vstack([self.embeddings, new_vecs])
+            self._rebuild_bm25()
+            self.save()
 
     # -- model endpoints -------------------------------------------------------
     async def _embed(self, texts: list[str]) -> np.ndarray | None:
